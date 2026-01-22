@@ -5,59 +5,43 @@ import java.util.List;
 
 public class AppointmentService {
 
-    private List<Appointment> appointments = new ArrayList<Appointment>();
+    // DIP: Depend on the interface, not the concrete Appointment class
+    private final List<IAppointment> appointments = new ArrayList<>();
+    private final ISlotValidator validator;
 
-    // ================= BOOK APPOINTMENT =================
-    public synchronized void bookAppointment(
-            Doctor doctor,
-            Patient patient,
-            TimeSlot slot) {
+    // DIP: The validator is "injected" through the constructor
+    public AppointmentService(ISlotValidator validator) {
+        this.validator = validator;
+    }
 
-        validateSlot(slot);
+    public synchronized void bookAppointment(IAppointment newAppt) {
+        // SRP: Validation is handled by a dedicated object
+        validator.validate(newAppt.getSlot());
 
-        for (Appointment appt : appointments) {
+        for (IAppointment appt : appointments) {
             if (!appt.isCancelled()
-                    && appt.getDoctor().getId() == doctor.getId()
-                    && appt.getSlot().overlaps(slot)) {
+                    && appt.getDoctor().getId() == newAppt.getDoctor().getId()
+                    && appt.getSlot().overlaps(newAppt.getSlot())) {
 
-                throw new RuntimeException(
-                        "Slot already booked for this doctor");
+                throw new RuntimeException("Slot already booked for this doctor");
             }
         }
 
-        Appointment appointment = new Appointment(doctor, patient, slot);
-        appointments.add(appointment);
-
+        appointments.add(newAppt);
         System.out.println("Appointment booked successfully");
     }
 
-    // ================= CANCEL APPOINTMENT =================
-    public synchronized void cancelAppointment(
-            Doctor doctor,
-            TimeSlot slot) {
-
-        for (Appointment appt : appointments) {
+    public synchronized void cancelAppointment(Doctor doctor, TimeSlot slot) {
+        for (IAppointment appt : appointments) {
             if (appt.getDoctor().getId() == doctor.getId()
                     && appt.getSlot().overlaps(slot)
                     && !appt.isCancelled()) {
 
                 appt.cancel();
-                System.out.println(" Appointment cancelled");
+                System.out.println("Appointment cancelled");
                 return;
             }
         }
-
-        throw new RuntimeException(" Appointment not found");
-    }
-
-    // ================= SLOT VALIDATION =================
-    private void validateSlot(TimeSlot slot) {
-        if (slot == null) {
-            throw new IllegalArgumentException("Slot cannot be null");
-        }
-        if (!slot.startTime.before(slot.endTime)) {
-            throw new IllegalArgumentException(
-                    "Invalid slot: start time must be before end time");
-        }
+        throw new RuntimeException("Appointment not found");
     }
 }

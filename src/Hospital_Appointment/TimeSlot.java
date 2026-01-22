@@ -1,10 +1,9 @@
 package Hospital_Appointment;
-
 import java.util.Date;
 
 public class TimeSlot {
-    Date startTime;
-    Date endTime;
+    public Date startTime;
+    public Date endTime;
 
     public TimeSlot(Date startTime, Date endTime) {
         this.startTime = startTime;
@@ -12,7 +11,6 @@ public class TimeSlot {
     }
 
     public boolean overlaps(TimeSlot other) {
-        return startTime.before(other.endTime) &&
-                endTime.after(other.startTime);
+        return startTime.before(other.endTime) && endTime.after(other.startTime);
     }
 }
